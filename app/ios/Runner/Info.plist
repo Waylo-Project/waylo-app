@@ -26,6 +26,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Waylo uses the camera so you can take a photo to post on your map or to use as your profile picture.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Waylo uses your location to open the map where you are, and to place a new photo on the map when the photo has no location of its own.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Waylo uses your photo library so you can choose photos to post on your map or to use as your profile picture. A photo's saved location and date are used to place it on the map.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

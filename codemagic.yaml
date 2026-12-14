@@ -1,0 +1,52 @@
+# Codemagic CI: builds the iOS app on a cloud Mac and uploads it to TestFlight,
+# so iOS builds need no local Mac. Builds start manually (no triggering block).
+# One-time setup (Apple account, signing, App Store Connect, Codemagic UI):
+# docs/IOS_TESTFLIGHT.md. Names below that must match the Codemagic UI:
+#   - waylo_asc        App Store Connect API key (Team integrations > Developer Portal)
+#   - waylo_app_keys   env var group: SUPABASE_PUBLISHABLE_KEY, MAPBOX_PUBLIC_TOKEN (Secret)
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    working_directory: app
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: waylo_asc
+    environment:
+      flutter: 3.41.7 # same as the dev machine; pubspec.lock was resolved with it
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.waylo.waylo
+      groups:
+        - waylo_app_keys
+    scripts:
+      - name: Write client keys (app_keys.dart is gitignored)
+        script: bash tool/write_app_keys.sh
+      - name: Set up code signing on the Xcode project
+        script: xcode-project use-profiles
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Install pods
+        script: find . -name "Podfile" -execdir pod install \;
+      - name: Build ipa
+        # BUILD_NUMBER is Codemagic's per-workflow build counter, so every
+        # upload gets a new, increasing CFBundleVersion as App Store Connect
+        # requires. The version name (1.0.0) comes from pubspec.yaml.
+        script: |
+          flutter build ipa --release \
+            --build-number="${BUILD_NUMBER:?}" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      # Artifact paths are relative to the clone directory, not working_directory.
+      - app/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        # Once an external TestFlight group exists in App Store Connect, list it
+        # here to hand each new build to that group automatically:
+        # beta_groups:
+        #   - Friends
